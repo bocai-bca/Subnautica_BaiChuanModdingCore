@@ -23,6 +23,7 @@ using BaiChuanModdingCore.Features.PrawnSuitFabricator;
 using BaiChuanModdingCore.Features.ResourceTrackerGuard;
 using BaiChuanModdingCore.Features.TankModuleInstaller;
 using BaiChuanModdingCore.Features.TooltipRainbowGradient;
+using BaiChuanModdingCore.Features.TweaksLightingPanelUIFix;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -62,6 +63,7 @@ namespace BaiChuanModdingCore
 			SocknauticaArenaWarningFeature.Initialize(harmony, Logger);
 			SocknauticaArenaDeathFeature.Initialize(harmony, Logger);
 			AlterraGenMultiFuelFeature.Initialize(Config, harmony, Logger, this);
+			TweaksLightingPanelUIFixFeature.Initialize(harmony, Logger);
 			try
 			{
 				HarmonyMethod prefix = new(typeof(Patch_CraftData).GetMethod("Prefix", BindingFlags.Static | BindingFlags.Public));
