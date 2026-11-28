@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using BaiChuanModdingCore.Features.AchievementFontFix;
+using BaiChuanModdingCore.Features.AlterraGenMultiFuel;
 using BaiChuanModdingCore.Features.AnthVoidTentacleFix;
 using BaiChuanModdingCore.Features.AquariumOverflowResearchStation;
 using BaiChuanModdingCore.Features.ArenaTeleportBlocker;
@@ -60,6 +61,7 @@ namespace BaiChuanModdingCore
 			SocknauticaPdaEntriesFeature.Initialize(harmony, Logger);
 			SocknauticaArenaWarningFeature.Initialize(harmony, Logger);
 			SocknauticaArenaDeathFeature.Initialize(harmony, Logger);
+			AlterraGenMultiFuelFeature.Initialize(Config, harmony, Logger, this);
 			try
 			{
 				HarmonyMethod prefix = new(typeof(Patch_CraftData).GetMethod("Prefix", BindingFlags.Static | BindingFlags.Public));
