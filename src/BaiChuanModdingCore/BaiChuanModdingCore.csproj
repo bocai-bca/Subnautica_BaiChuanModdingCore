@@ -85,6 +85,7 @@
         <Compile Include="Features\CameraDroneStasisFixes\CameraDroneStasisFixesFeature.cs" />
         <Compile Include="Features\CameraDroneUpgradesFixes\CameraDroneUpgradesFixesFeature.cs" />
         <Compile Include="Features\ChargerWirelessChargingFixes\ChargerWirelessChargingFixesFeature.cs" />
+        <Compile Include="Features\AuroresourceFixes\AuroresourceFixesFeature.cs" />
         <Compile Include="Features\SeamothModuleCompat\SeamothModuleCompatFeature.cs" />
         <Compile Include="Features\SocknauticaPdaEntries\SocknauticaPdaEntriesFeature.cs" />
         <Compile Include="Features\SocknauticaArenaWarning\SocknauticaArenaWarningFeature.cs" />
