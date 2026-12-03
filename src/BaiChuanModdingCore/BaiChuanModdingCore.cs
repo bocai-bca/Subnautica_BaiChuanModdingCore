@@ -17,6 +17,7 @@ using BaiChuanModdingCore.Features.CameraDroneUpgradesFixes;
 using BaiChuanModdingCore.Features.AuroresourceFixes;
 using BaiChuanModdingCore.Features.ChargerWirelessChargingFixes;
 using BaiChuanModdingCore.Features.ConfigurableChunkDropsFixes;
+using BaiChuanModdingCore.Features.CustomBatteriesFixes;
 using BaiChuanModdingCore.Features.LeviathanListExpander;
 using BaiChuanModdingCore.Features.CreatureHpFix;
 using BaiChuanModdingCore.Features.EasyCraftCreativeFix;
@@ -75,6 +76,7 @@ namespace BaiChuanModdingCore
 			ChargerWirelessChargingFixesFeature.Initialize(harmony, Logger, this);
 			AuroresourceFixesFeature.Initialize(harmony, Logger, this);
 			ConfigurableChunkDropsFixesFeature.Initialize(harmony, Logger, this);
+			CustomBatteriesFixesFeature.Initialize(harmony, Logger, this);
 			SocknauticaPdaEntriesFeature.Initialize(harmony, Logger);
 			SocknauticaArenaWarningFeature.Initialize(harmony, Logger);
 			SocknauticaArenaDeathFeature.Initialize(harmony, Logger);
