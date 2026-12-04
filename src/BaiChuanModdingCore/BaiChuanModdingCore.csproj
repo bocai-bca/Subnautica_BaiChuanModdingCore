@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props"
             Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
@@ -89,6 +89,11 @@
         <Compile Include="Features\ConfigurableChunkDropsFixes\ConfigurableChunkDropsFixesFeature.cs" />
         <Compile Include="Features\CustomBatteriesFixes\CustomBatteriesFixesFeature.cs" />
         <Compile Include="Features\CustomBeaconsFixes\CustomBeaconsFixesFeature.cs" />
+        <Compile Include="Features\StasisRifleFixAttachPoseFix\StasisRifleFixAttachPoseFixFeature.cs" />
+        <Compile Include="Features\CyclopsAutoZapperLavaLarvaFix\CyclopsAutoZapperLavaLarvaFixFeature.cs" />
+        <Compile Include="Features\AlterraGenMultiFuel\AlterraGenMultiFuelFeature.cs" />
+        <Compile Include="Features\TweaksLightingPanelUIFix\TweaksLightingPanelUIFixFeature.cs" />
+        <Compile Include="Features\SocknauticaShared\SocknauticaSharedAssets.cs" />
         <Compile Include="Features\SeamothModuleCompat\SeamothModuleCompatFeature.cs" />
         <Compile Include="Features\SocknauticaPdaEntries\SocknauticaPdaEntriesFeature.cs" />
         <Compile Include="Features\SocknauticaArenaWarning\SocknauticaArenaWarningFeature.cs" />
