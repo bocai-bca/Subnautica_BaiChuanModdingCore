@@ -67,7 +67,7 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
                 _isAttachedMethod = typeof(AttachToVehicle).GetMethod("IsAttached",
                     BindingFlags.Instance | BindingFlags.NonPublic);
 
-                if (_sphereField == null || _targetsField == null || _isAttachedMethod == null)
+                if (_sphereField == null || _targetsField == null)
                 {
                     _log?.LogWarning("[StasisPoseFix] Stasis fields not found; skip.");
                     yield break;
@@ -83,7 +83,7 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
 
                 _harmony!.Patch(postfix, prefix: new HarmonyMethod(prefix));
                 _installed = true;
-                _log?.LogInfo("[StasisPoseFix] installed: attached creatures are not treated as stasis-frozen.");
+                _log?.LogInfo("[StasisPoseFix] installed: legitimately kinematic creatures are not treated as stasis-frozen.");
             }
             catch (Exception ex)
             {
@@ -123,10 +123,6 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
                 if (__0 == null)
                     return true;
 
-                AttachToVehicle? attach = __0.GetComponent<AttachToVehicle>();
-                if (attach == null)
-                    return true;
-
                 Rigidbody? rb = __0.GetComponentInChildren<Rigidbody>();
                 if (rb == null || !rb.isKinematic)
                     return true;
@@ -141,7 +137,9 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
                     return true;
                 }
 
-                if (!IsAttached(attach))
+                // Only game-intended kinematic states are unlocked. Unknown
+                // kinematic creatures keep the original StasisRifleFix behavior.
+                if (!IsLegitimateKinematic(__0))
                     return true;
 
                 Animator? animator = __0.GetAnimator();
@@ -152,7 +150,7 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
                 if (!_loggedFirstFix)
                 {
                     _loggedFirstFix = true;
-                    _log?.LogInfo("[StasisPoseFix] skipped false freeze for attached " + __0.name + ".");
+                    _log?.LogInfo("[StasisPoseFix] skipped false freeze for kinematic " + __0.name + ".");
                 }
 
                 return false;
@@ -161,6 +159,42 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
             {
                 _log?.LogWarning("[StasisPoseFix] prefix failed safely: " + ex.Message);
                 return true;
+            }
+        }
+
+        private static bool IsLegitimateKinematic(Creature creature)
+        {
+            try
+            {
+                AttachToVehicle? attach = creature.GetComponent<AttachToVehicle>();
+                if (attach != null && IsAttached(attach))
+                    return true;
+
+                CrabSnake? crabSnake = creature.GetComponent<CrabSnake>();
+                if (crabSnake != null)
+                    return true;
+            }
+            catch
+            {
+                // Fall through to the host behavior.
+            }
+
+            return false;
+        }
+
+        private static bool IsAttached(AttachToVehicle attach)
+        {
+            if (_isAttachedMethod == null)
+                return false;
+
+            try
+            {
+                object? result = _isAttachedMethod.Invoke(attach, null);
+                return result is bool attached && attached;
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -177,21 +211,6 @@ namespace BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix
 
                 List<Rigidbody>? targets = _targetsField.GetValue(sphere) as List<Rigidbody>;
                 return targets != null && targets.Contains(rb);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static bool IsAttached(AttachToVehicle attach)
-        {
-            try
-            {
-                if (_isAttachedMethod == null)
-                    return false;
-
-                return (bool)_isAttachedMethod.Invoke(attach, null);
             }
             catch
             {
