@@ -91,6 +91,7 @@
         <Compile Include="Features\CustomBeaconsFixes\CustomBeaconsFixesFeature.cs" />
         <Compile Include="Features\CyclopsBioReactorFixes\CyclopsBioReactorFixesFeature.cs" />
         <Compile Include="Features\CyclopsCameraDroneFixes\CyclopsCameraDroneFixesFeature.cs" />
+        <Compile Include="Features\CyclopsLaserCannonOptimizations\CyclopsLaserCannonOptimizationsFeature.cs" />
         <Compile Include="Features\StasisRifleFixAttachPoseFix\StasisRifleFixAttachPoseFixFeature.cs" />
         <Compile Include="Features\CyclopsAutoZapperLavaLarvaFix\CyclopsAutoZapperLavaLarvaFixFeature.cs" />
         <Compile Include="Features\AlterraGenMultiFuel\AlterraGenMultiFuelFeature.cs" />
