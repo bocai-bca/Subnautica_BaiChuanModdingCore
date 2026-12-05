@@ -21,6 +21,7 @@ using BaiChuanModdingCore.Features.CustomBatteriesFixes;
 using BaiChuanModdingCore.Features.CustomBeaconsFixes;
 using BaiChuanModdingCore.Features.CyclopsBioReactorFixes;
 using BaiChuanModdingCore.Features.CyclopsAutoZapperLavaLarvaFix;
+using BaiChuanModdingCore.Features.CyclopsCameraDroneFixes;
 using BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix;
 using BaiChuanModdingCore.Features.LeviathanListExpander;
 using BaiChuanModdingCore.Features.CreatureHpFix;
@@ -85,6 +86,7 @@ namespace BaiChuanModdingCore
 			CyclopsBioReactorFixesFeature.Initialize(harmony, Logger, this);
 			StasisRifleFixAttachPoseFixFeature.Initialize(harmony, Logger, this);
 			CyclopsAutoZapperLavaLarvaFixFeature.Initialize(harmony, Logger, this);
+			CyclopsCameraDroneFixesFeature.Initialize(harmony, Logger, this);
 			SocknauticaPdaEntriesFeature.Initialize(harmony, Logger);
 			SocknauticaArenaWarningFeature.Initialize(harmony, Logger);
 			SocknauticaArenaDeathFeature.Initialize(harmony, Logger);
