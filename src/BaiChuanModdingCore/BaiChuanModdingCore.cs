@@ -19,6 +19,7 @@ using BaiChuanModdingCore.Features.ChargerWirelessChargingFixes;
 using BaiChuanModdingCore.Features.ConfigurableChunkDropsFixes;
 using BaiChuanModdingCore.Features.CustomBatteriesFixes;
 using BaiChuanModdingCore.Features.CustomBeaconsFixes;
+using BaiChuanModdingCore.Features.CyclopsBioReactorFixes;
 using BaiChuanModdingCore.Features.CyclopsAutoZapperLavaLarvaFix;
 using BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix;
 using BaiChuanModdingCore.Features.LeviathanListExpander;
@@ -81,6 +82,7 @@ namespace BaiChuanModdingCore
 			ConfigurableChunkDropsFixesFeature.Initialize(harmony, Logger, this);
 			CustomBatteriesFixesFeature.Initialize(harmony, Logger, this);
 			CustomBeaconsFixesFeature.Initialize(harmony, Logger, this);
+			CyclopsBioReactorFixesFeature.Initialize(harmony, Logger, this);
 			StasisRifleFixAttachPoseFixFeature.Initialize(harmony, Logger, this);
 			CyclopsAutoZapperLavaLarvaFixFeature.Initialize(harmony, Logger, this);
 			SocknauticaPdaEntriesFeature.Initialize(harmony, Logger);
