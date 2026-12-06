@@ -93,6 +93,7 @@
         <Compile Include="Features\CyclopsCameraDroneFixes\CyclopsCameraDroneFixesFeature.cs" />
         <Compile Include="Features\CyclopsLaserCannonOptimizations\CyclopsLaserCannonOptimizationsFeature.cs" />
         <Compile Include="Features\CyclopsThermalUpgradesOptimizations\CyclopsThermalUpgradesOptimizationsFeature.cs" />
+        <Compile Include="Features\DADTankSubPackOptimizations\DADTankSubPackOptimizationsFeature.cs" />
         <Compile Include="Features\StasisRifleFixAttachPoseFix\StasisRifleFixAttachPoseFixFeature.cs" />
         <Compile Include="Features\CyclopsAutoZapperLavaLarvaFix\CyclopsAutoZapperLavaLarvaFixFeature.cs" />
         <Compile Include="Features\AlterraGenMultiFuel\AlterraGenMultiFuelFeature.cs" />
