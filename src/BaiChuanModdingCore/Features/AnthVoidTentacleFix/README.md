@@ -47,7 +47,7 @@ AnthCreaturesMod.Mono.IdleTentacleSpawner.Update
   CthulhuSpawner.timerRunning
   CthulhuSpawner.currentCthulhu
 
-CthulhuSpawner 搜索从每秒一次降到每 2 秒一次
+CthulhuSpawner 只从同一物体 GetComponent，不做全加载对象搜索
 ```
 
 ## 边界

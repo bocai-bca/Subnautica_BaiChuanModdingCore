@@ -13,13 +13,12 @@ namespace BaiChuanModdingCore.Features.AnthVoidTentacleFix
 	///
 	/// 优化点：
 	///   - 反射字段/方法只解析一次
-	///   - CthulhuSpawner 搜索从每秒一次降到每 2 秒一次
+	///   - CthulhuSpawner 只从同一物体 GetComponent，不做全加载对象搜索
 	/// </summary>
 	internal static class AnthVoidTentacleFixFeature
 	{
 		private const float VoidDistance = 2000f;
 		private const int MaxTentacles = 6;
-		private const float CthulhuScanInterval = 2f;
 
 		private static Type? _tentacleSpawnerType;
 		private static Type? _cthulhuSpawnerType;
@@ -33,8 +32,6 @@ namespace BaiChuanModdingCore.Features.AnthVoidTentacleFix
 
 		private static FieldInfo? _cthulhuTimerRunning;
 		private static FieldInfo? _cthulhuCurrent;
-		private static Component[] _cthulhuSpawners = Array.Empty<Component>();
-		private static float _nextCthulhuScan;
 
 		private static float _nextDiag;
 		private static int _spawnCount;
@@ -121,12 +118,17 @@ namespace BaiChuanModdingCore.Features.AnthVoidTentacleFix
 					Vector3 position = Player.main.transform.position;
 					byCoord = Mathf.Abs(position.x) > VoidDistance ||
 						Mathf.Abs(position.z) > VoidDistance;
-					byBiome = (Player.main.GetBiomeString() ?? string.Empty)
-						.ToLower() == "void";
+					byBiome = string.Equals(
+						Player.main.GetBiomeString(),
+						"void",
+						StringComparison.OrdinalIgnoreCase);
 				}
 
 				bool inVoid = byCoord || byBiome;
-				bool cthulhuAlive = IsCthulhuAlive();
+				Component? spawner = _cthulhuSpawnerType != null && __instance is Component component
+					? component.GetComponent(_cthulhuSpawnerType)
+					: null;
+				bool cthulhuAlive = IsCthulhuAlive(spawner);
 				IList? tentacles = _spawnedTentacles != null
 					? _spawnedTentacles.GetValue(__instance) as IList
 					: null;
@@ -225,56 +227,31 @@ namespace BaiChuanModdingCore.Features.AnthVoidTentacleFix
 			}
 		}
 
-		private static bool IsCthulhuAlive()
+		private static bool IsCthulhuAlive(Component? spawner)
 		{
 			try
 			{
-				if (_cthulhuSpawnerType == null)
+				if (spawner == null)
 				{
 					return false;
 				}
 
-				if (Time.time >= _nextCthulhuScan)
+				if (_cthulhuTimerRunning != null)
 				{
-					_nextCthulhuScan = Time.time + CthulhuScanInterval;
-					UnityEngine.Object[] objects =
-						Resources.FindObjectsOfTypeAll(_cthulhuSpawnerType);
-					var components = new System.Collections.Generic.List<Component>();
-					for (int i = 0; i < objects.Length; i++)
+					object value = _cthulhuTimerRunning.GetValue(spawner);
+					if (value is bool running && running)
 					{
-						if (objects[i] is Component component && component != null)
-						{
-							components.Add(component);
-						}
+						return true;
 					}
-					_cthulhuSpawners = components.ToArray();
 				}
 
-				for (int i = 0; i < _cthulhuSpawners.Length; i++)
+				if (_cthulhuCurrent != null)
 				{
-					Component component = _cthulhuSpawners[i];
-					if (component == null)
+					GameObject? current =
+						_cthulhuCurrent.GetValue(spawner) as GameObject;
+					if (current != null)
 					{
-						continue;
-					}
-
-					if (_cthulhuTimerRunning != null)
-					{
-						object value = _cthulhuTimerRunning.GetValue(component);
-						if (value is bool running && running)
-						{
-							return true;
-						}
-					}
-
-					if (_cthulhuCurrent != null)
-					{
-						GameObject? current =
-							_cthulhuCurrent.GetValue(component) as GameObject;
-						if (current != null)
-						{
-							return true;
-						}
+						return true;
 					}
 				}
 
