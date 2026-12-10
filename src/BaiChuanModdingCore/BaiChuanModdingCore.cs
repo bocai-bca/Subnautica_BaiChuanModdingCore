@@ -32,6 +32,7 @@ using BaiChuanModdingCore.Features.CreatureHpFix;
 using BaiChuanModdingCore.Features.EasyCraftCreativeFix;
 using BaiChuanModdingCore.Features.EcoceanPerf;
 using BaiChuanModdingCore.Features.SeamothModuleCompat;
+using BaiChuanModdingCore.Features.SeamothEnhancementUIOptimizations;
 using BaiChuanModdingCore.Features.SocknauticaArenaDeath;
 using BaiChuanModdingCore.Features.SocknauticaArenaWarning;
 using BaiChuanModdingCore.Features.SocknauticaPdaEntries;
@@ -77,6 +78,7 @@ namespace BaiChuanModdingCore
 			BlueprintTrackerPerfFeature.Initialize(harmony, Logger);
 			EcoceanPerfFeature.Initialize(harmony, Logger);
 			SeamothModuleCompatFeature.Initialize(harmony, Logger);
+			SeamothEnhancementUIOptimizationsFeature.Initialize(harmony, Logger, this);
 			CameraDroneRepairFixesFeature.Initialize(harmony, Logger, this);
 			CameraDroneShieldFixesFeature.Initialize(harmony, Logger, this);
 			CameraDroneSpeedFixesFeature.Initialize(harmony, Logger, this);
