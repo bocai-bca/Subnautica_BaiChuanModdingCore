@@ -26,6 +26,7 @@ using BaiChuanModdingCore.Features.CyclopsCameraDroneFixes;
 using BaiChuanModdingCore.Features.CyclopsLaserCannonOptimizations;
 using BaiChuanModdingCore.Features.CyclopsThermalUpgradesOptimizations;
 using BaiChuanModdingCore.Features.DADTankSubPackOptimizations;
+using BaiChuanModdingCore.Features.DecorationsModScanFix;
 using BaiChuanModdingCore.Features.DeExtinctionOptimizations;
 using BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix;
 using BaiChuanModdingCore.Features.LeviathanListExpander;
@@ -78,6 +79,7 @@ namespace BaiChuanModdingCore
 			BuildingTweaksPerfFeature.Initialize(harmony, Logger);
 			BlueprintTrackerPerfFeature.Initialize(harmony, Logger);
 			ArchitectsLibraryOptimizationsFeature.Initialize(harmony, Logger, this);
+			DecorationsModScanFixFeature.Initialize(harmony, Logger, this);
 			EcoceanPerfFeature.Initialize(harmony, Logger);
 			SeamothModuleCompatFeature.Initialize(harmony, Logger);
 			SeamothEnhancementUIOptimizationsFeature.Initialize(harmony, Logger, this);
