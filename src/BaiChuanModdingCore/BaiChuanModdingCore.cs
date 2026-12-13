@@ -3,6 +3,7 @@ using System.Reflection;
 using BaiChuanModdingCore.Features.AchievementFontFix;
 using BaiChuanModdingCore.Features.AlterraGenMultiFuel;
 using BaiChuanModdingCore.Features.AnthVoidTentacleFix;
+using BaiChuanModdingCore.Features.ArchitectsLibraryOptimizations;
 using BaiChuanModdingCore.Features.AquariumOverflowResearchStation;
 using BaiChuanModdingCore.Features.ArenaTeleportBlocker;
 using BaiChuanModdingCore.Features.AuroraSecondExplosion;
@@ -76,6 +77,7 @@ namespace BaiChuanModdingCore
 			EasyCraftCreativeFixFeature.Initialize(harmony, Logger);
 			BuildingTweaksPerfFeature.Initialize(harmony, Logger);
 			BlueprintTrackerPerfFeature.Initialize(harmony, Logger);
+			ArchitectsLibraryOptimizationsFeature.Initialize(harmony, Logger, this);
 			EcoceanPerfFeature.Initialize(harmony, Logger);
 			SeamothModuleCompatFeature.Initialize(harmony, Logger);
 			SeamothEnhancementUIOptimizationsFeature.Initialize(harmony, Logger, this);
