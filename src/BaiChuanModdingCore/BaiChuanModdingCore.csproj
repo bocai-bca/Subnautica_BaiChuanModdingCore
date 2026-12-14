@@ -97,6 +97,7 @@
         <Compile Include="Features\CyclopsThermalUpgradesOptimizations\CyclopsThermalUpgradesOptimizationsFeature.cs" />
         <Compile Include="Features\DADTankSubPackOptimizations\DADTankSubPackOptimizationsFeature.cs" />
         <Compile Include="Features\DockedVehicleStorageAccessOptimizations\DockedVehicleStorageAccessOptimizationsFeature.cs" />
+        <Compile Include="Features\EquippableItemIconsOptimizations\EquippableItemIconsOptimizationsFeature.cs" />
         <Compile Include="Features\DeExtinctionOptimizations\DeExtinctionOptimizationsFeature.cs" />
         <Compile Include="Features\StasisRifleFixAttachPoseFix\StasisRifleFixAttachPoseFixFeature.cs" />
         <Compile Include="Features\CyclopsAutoZapperLavaLarvaFix\CyclopsAutoZapperLavaLarvaFixFeature.cs" />
@@ -138,6 +139,5 @@
     -->
 
 </Project>
-
 
 
