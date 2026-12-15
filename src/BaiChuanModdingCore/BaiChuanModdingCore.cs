@@ -29,6 +29,7 @@ using BaiChuanModdingCore.Features.DADTankSubPackOptimizations;
 using BaiChuanModdingCore.Features.DecorationsModScanFix;
 using BaiChuanModdingCore.Features.DockedVehicleStorageAccessOptimizations;
 using BaiChuanModdingCore.Features.EquippableItemIconsOptimizations;
+using BaiChuanModdingCore.Features.EquivalentExchangeOptimizations;
 using BaiChuanModdingCore.Features.DeExtinctionOptimizations;
 using BaiChuanModdingCore.Features.StasisRifleFixAttachPoseFix;
 using BaiChuanModdingCore.Features.LeviathanListExpander;
@@ -104,6 +105,7 @@ namespace BaiChuanModdingCore
 			DADTankSubPackOptimizationsFeature.Initialize(harmony, Logger, this);
 			DockedVehicleStorageAccessOptimizationsFeature.Initialize(harmony, Logger, this);
 			EquippableItemIconsOptimizationsFeature.Initialize(harmony, Logger, this);
+			EquivalentExchangeOptimizationsFeature.Initialize(harmony, Logger, this);
 			DeExtinctionOptimizationsFeature.Initialize(harmony, Logger, this);
 			SocknauticaPdaEntriesFeature.Initialize(harmony, Logger);
 			SocknauticaArenaWarningFeature.Initialize(harmony, Logger);
