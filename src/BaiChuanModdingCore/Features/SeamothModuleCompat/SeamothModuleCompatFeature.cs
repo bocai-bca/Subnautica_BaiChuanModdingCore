@@ -130,6 +130,7 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
                 "EfficientyBonus", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             SpeedMultiplierProperty = type.GetProperty(
                 "SpeedMultiplier", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            _speedReader = Readers.Bind<float>(SpeedMultiplierProperty);
             CalculateDepthMethod = type.GetMethod(
                 "CalculateDepthModuleIndex", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             CalculateArmorMethod = type.GetMethod(
@@ -350,6 +351,58 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
                 UpdatePowerRatingMethod.Invoke(upgrader, new object[] { speed, vanilla });
         }
 
+        internal static class Readers
+        {
+            // Bind once after optional assemblies resolve. Keep the old reflection path on failure.
+            internal static Func<Component, T>? Bind<T>(MemberInfo? member)
+            {
+                try
+                {
+                    if (member?.DeclaringType == null) return null;
+                    var method = new System.Reflection.Emit.DynamicMethod("Read" + member.Name,
+                        typeof(T), new[] { typeof(Component) }, typeof(Readers), true);
+                    var il = method.GetILGenerator();
+                    il.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+                    il.Emit(System.Reflection.Emit.OpCodes.Castclass, member.DeclaringType);
+                    if (member is FieldInfo field && !field.IsStatic && field.FieldType == typeof(T))
+                        il.Emit(System.Reflection.Emit.OpCodes.Ldfld, field);
+                    else if (member is PropertyInfo prop && prop.PropertyType == typeof(T) &&
+                             prop.GetGetMethod(true) is MethodInfo getter && !getter.IsStatic)
+                        il.Emit(System.Reflection.Emit.OpCodes.Callvirt, getter);
+                    else return null;
+                    il.Emit(System.Reflection.Emit.OpCodes.Ret);
+                    return (Func<Component, T>)method.CreateDelegate(typeof(Func<Component, T>));
+                }
+                catch { return null; }
+            }
+
+            internal static Func<T>? BindStatic<T>(FieldInfo? field)
+            {
+                if (field == null || !field.IsStatic || field.FieldType != typeof(T)) return null;
+                try
+                {
+                    var method = new System.Reflection.Emit.DynamicMethod("Read" + field.Name,
+                        typeof(T), Type.EmptyTypes, typeof(Readers), true);
+                    var il = method.GetILGenerator();
+                    il.Emit(System.Reflection.Emit.OpCodes.Ldsfld, field);
+                    il.Emit(System.Reflection.Emit.OpCodes.Ret);
+                    return (Func<T>)method.CreateDelegate(typeof(Func<T>));
+                }
+                catch { return null; }
+            }
+        }
+
+        private static Func<Component, float>? _speedReader;
+
+        internal static float ReadSpeed(Vehicle vehicle, ref Component? upgrader)
+        {
+            if (UpgraderType == null || SpeedMultiplierProperty == null) return 1f;
+            if (upgrader == null) upgrader = vehicle.GetComponent(UpgraderType);
+            if (upgrader == null) return 1f;
+            if (_speedReader != null) return _speedReader(upgrader);
+            return SpeedMultiplierProperty.GetValue(upgrader, null) is float value ? value : 1f;
+        }
+
         public static float GetSpeedMultiplier(Vehicle vehicle)
         {
             if (vehicle == null || UpgraderType == null || SpeedMultiplierProperty == null)
@@ -420,6 +473,7 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
     {
         private sealed class State
         {
+            public Component? Upgrader, Eldritch;
             public float Forward;
             public float Backward;
             public float Sideward;
@@ -466,13 +520,32 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
 
             ResolveTypes();
 
-            float upgradedMultiplier = UpgradedVehiclesCompat.GetSpeedMultiplier(__instance);
-            int stage = GetEldritchStage(__instance);
+            State state = States.GetOrCreateValue(__instance);
+            float upgradedMultiplier = UpgradedVehiclesCompat.ReadSpeed(__instance, ref state.Upgrader);
+            int stage = GetEldritchStage(__instance, ref state.Eldritch);
 
             bool sesActive;
             int gear;
             bool green;
             GetSesState(out sesActive, out gear, out green);
+
+            if (state.Valid && state.UpgradedMultiplier == upgradedMultiplier &&
+                state.Stage == stage && state.Gear == gear &&
+                state.Green == green && state.SesActive == sesActive)
+            {
+                // SES and other patches can overwrite forces without changing any input.
+                if (!Mathf.Approximately(__instance.forwardForce, state.Forward) ||
+                    !Mathf.Approximately(__instance.backwardForce, state.Backward) ||
+                    !Mathf.Approximately(__instance.sidewardForce, state.Sideward) ||
+                    !Mathf.Approximately(__instance.verticalForce, state.Vertical))
+                {
+                    __instance.forwardForce = state.Forward;
+                    __instance.backwardForce = state.Backward;
+                    __instance.sidewardForce = state.Sideward;
+                    __instance.verticalForce = state.Vertical;
+                }
+                return;
+            }
 
             float forward = BaseForward;
             float backward = BaseBackward;
@@ -528,30 +601,10 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
             sideward *= stageMultiplier;
             vertical *= stageMultiplier;
 
-            State state = States.GetOrCreateValue(__instance);
-            if (state.Valid &&
-                state.Forward == forward &&
-                state.Backward == backward &&
-                state.Sideward == sideward &&
-                state.Vertical == vertical &&
-                state.UpgradedMultiplier == upgradedMultiplier &&
-                state.Stage == stage &&
-                state.Gear == gear &&
-                state.Green == green &&
-                state.SesActive == sesActive &&
-                Mathf.Approximately(__instance.forwardForce, state.Forward) &&
-                Mathf.Approximately(__instance.backwardForce, state.Backward) &&
-                Mathf.Approximately(__instance.sidewardForce, state.Sideward) &&
-                Mathf.Approximately(__instance.verticalForce, state.Vertical))
-            {
-                return;
-            }
-
             __instance.forwardForce = forward;
             __instance.backwardForce = backward;
             __instance.sidewardForce = sideward;
             __instance.verticalForce = vertical;
-
 
             state.Forward = forward;
             state.Backward = backward;
@@ -565,6 +618,10 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
             state.Valid = true;
         }
 
+        private static Func<bool>? _electronic, _mechanical, _green;
+        private static Func<float>? _gear;
+        private static Func<Component, int>? _stage;
+
         private static void GetSesState(out bool active, out int gear, out bool green)
         {
             active = false;
@@ -577,6 +634,14 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
 
             try
             {
+                if (_electronic != null && _mechanical != null && _green != null && _gear != null)
+                {
+                    active = _electronic() || _mechanical();
+                    if (!active) return;
+                    gear = Mathf.Clamp(Mathf.RoundToInt(_gear()), 1, 5);
+                    green = _green();
+                    return;
+                }
                 active = Convert.ToBoolean(_sesElectronicField.GetValue(null)) ||
                          Convert.ToBoolean(_sesMechanicalField.GetValue(null));
                 if (!active) return;
@@ -590,15 +655,16 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
             }
         }
 
-        private static int GetEldritchStage(Vehicle vehicle)
+        private static int GetEldritchStage(Vehicle vehicle, ref Component? component)
         {
             if (_eldritchType == null || _eldritchStageField == null) return 0;
 
-            Component component = vehicle.GetComponent(_eldritchType);
+            if (component == null) component = vehicle.GetComponent(_eldritchType);
             if (component == null) return 0;
 
             try
             {
+                if (_stage != null) return _stage(component);
                 return Convert.ToInt32(_eldritchStageField.GetValue(component));
             }
             catch
@@ -655,6 +721,12 @@ namespace BaiChuanModdingCore.Features.SeamothModuleCompat
             bool eldritchReady = _eldritchStageField != null || !IsAssemblyLoaded("EldritchMoth");
 
             _typesResolved = sesReady && eldritchReady;
+            if (!_typesResolved) return;
+            _electronic = UpgradedVehiclesCompat.Readers.BindStatic<bool>(_sesElectronicField);
+            _mechanical = UpgradedVehiclesCompat.Readers.BindStatic<bool>(_sesMechanicalField);
+            _green = UpgradedVehiclesCompat.Readers.BindStatic<bool>(_sesGreenField);
+            _gear = UpgradedVehiclesCompat.Readers.BindStatic<float>(_sesGearField);
+            _stage = UpgradedVehiclesCompat.Readers.Bind<int>(_eldritchStageField);
         }
     }
 }

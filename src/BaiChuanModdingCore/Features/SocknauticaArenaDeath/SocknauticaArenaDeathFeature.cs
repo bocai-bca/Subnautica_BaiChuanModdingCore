@@ -364,10 +364,12 @@ namespace BaiChuanModdingCore.Features.SocknauticaArenaDeath
 				harmony.Patch(
 					AccessTools.Method(typeof(MainMenuLoadButton), "onCursorLeave"),
 					postfix: postfix);
-				harmony.Patch(
-					AccessTools.Method(
-						typeof(MainMenuLoadMenu), "UpdateLoadButtonState"),
-					postfix: postfix);
+				MethodInfo refresh = AccessTools.Method(typeof(MainMenuLoadPanel),
+					"UpdateLoadButtonState", new[] { typeof(MainMenuLoadButton) });
+				if (refresh == null)
+					throw new MissingMethodException("MainMenuLoadPanel.UpdateLoadButtonState(MainMenuLoadButton)");
+				harmony.Patch(refresh, postfix: new HarmonyMethod(
+					typeof(SocknauticaArenaDeathFeature), nameof(PanelSlotPostfix)));
 
 				Log?.LogInfo("[SocknauticaArenaDeath] save slot hook installed");
 			}
@@ -449,6 +451,16 @@ namespace BaiChuanModdingCore.Features.SocknauticaArenaDeath
 		{
 			// 回到主菜单后允许下一次 Boss 战死亡再次触发。
 			_deathHandled = false;
+			ApplySlotLabel(__instance);
+		}
+
+		private static void PanelSlotPostfix(MainMenuLoadButton __0)
+		{
+			ApplySlotLabel(__0);
+		}
+
+		private static void ApplySlotLabel(MainMenuLoadButton __instance)
+		{
 
 			if (__instance == null || string.IsNullOrEmpty(__instance.saveGame))
 			{

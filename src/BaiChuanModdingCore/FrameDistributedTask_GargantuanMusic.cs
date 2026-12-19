@@ -98,37 +98,80 @@ public class FrameDistributedTask_GargantuanMusic: IFrameDistributedTask
 		"Cells/CellRoot(Clone)/GargantuanVoid(Clone)",
 	};
 
-	public static bool FindGargantuan()
+	private static readonly System.Collections.Generic.List<GameObject> Roots = new();
+
+	private static Func<GameObject?>? _getVoidGarg;
+	private static bool _resolvedVoidGarg;
+
+	private static void BindVoidGarg()
 	{
-		if (gargantuanGameObject != null) return true;
-
-		Scene sceneMain = SceneManager.GetSceneByName("Main");
-		if (sceneMain.IsValid() && sceneMain.isLoaded)
+		// Called only after Main loads. A missing instance is an ordinary result.
+		_resolvedVoidGarg = true;
+		try
 		{
-			foreach (GameObject gameObject in sceneMain.GetRootGameObjects())
+			var type = Type.GetType("RotA.Mono.Singletons.VoidGargSingleton, ReturnOfTheAncients", false);
+			var getter = type?.GetMethod("GetVoidGargGameObject", BindingFlags.Static | BindingFlags.Public,
+				null, Type.EmptyTypes, null);
+			if (getter != null && getter.ReturnType == typeof(GameObject))
 			{
-				// 少数情况下 GargantuanVoid 直接作为场景根对象存在
-				if (gameObject.name == "GargantuanVoid(Clone)")
-				{
-					gargantuanGameObject = gameObject;
-					return true;
-				}
-
-				if (gameObject.name != "Landscape") continue;
-
-				// 只使用已知路径，暂不做全场景遍历
-				foreach (string path in KnownGargantuanPaths)
-				{
-					if (gameObject.transform.Find(path) is not { } transform) continue;
-					gargantuanGameObject = transform.gameObject;
-					return true;
-				}
+				_getVoidGarg = (Func<GameObject?>)Delegate.CreateDelegate(typeof(Func<GameObject>), getter);
+				return;
 			}
 		}
-
-		return false;
+		catch (Exception e)
+		{
+			BaiChuanModdingCore.logger?.LogWarning("VoidGarg binding failed: " + e.Message);
+		}
+		BaiChuanModdingCore.logger?.LogWarning("VoidGarg getter unavailable, using Main root search.");
 	}
-	
+
+	public static bool FindGargantuan()
+	{
+		if (gargantuanGameObject != null && gargantuanGameObject.activeSelf) return true;
+		Scene sceneMain = SceneManager.GetSceneByName("Main");
+		if (!sceneMain.IsValid() || !sceneMain.isLoaded) return false;
+		if (!_resolvedVoidGarg) BindVoidGarg();
+		gargantuanGameObject = Lookup(sceneMain);
+		return gargantuanGameObject != null;
+	}
+
+	private static GameObject? Lookup(Scene sceneMain)
+	{
+		if (_getVoidGarg == null) return SearchRoots(sceneMain);
+		GameObject? candidate = _getVoidGarg();
+		return candidate != null && candidate.scene == sceneMain && candidate.name == "GargantuanVoid(Clone)"
+			? candidate : null;
+	}
+
+	private static GameObject? SearchRoots(Scene sceneMain)
+	{
+		// Main-thread task. Keep capacity, release scene references even on early success.
+		try
+		{
+			sceneMain.GetRootGameObjects(Roots);
+			foreach (GameObject root in Roots)
+			{
+				string name = root.name;
+				if (name == "GargantuanVoid(Clone)")
+				{
+					return root;
+				}
+				if (name != "Landscape") continue;
+				Transform landscape = root.transform;
+				foreach (string path in KnownGargantuanPaths)
+				{
+					if (landscape.Find(path) is not { } match) continue;
+					return match.gameObject;
+				}
+			}
+			return null;
+		}
+		finally
+		{
+			Roots.Clear();
+		}
+	}
+
 	public static void PlaySoundEntering()
 	{
 		try
