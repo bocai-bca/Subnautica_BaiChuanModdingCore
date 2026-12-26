@@ -47,7 +47,9 @@ using BaiChuanModdingCore.Features.PrawnSuitFabricator;
 using BaiChuanModdingCore.Features.ResourceTrackerGuard;
 using BaiChuanModdingCore.Features.TankModuleInstaller;
 using BaiChuanModdingCore.Features.TooltipRainbowGradient;
+using BaiChuanModdingCore.Features.TorpedoImprovementsFixes;
 using BaiChuanModdingCore.Features.TorpedoShotNullGuard;
+using BaiChuanModdingCore.Features.ExplosiveTorpedoFixes;
 using BaiChuanModdingCore.Features.TweaksLightingPanelUIFix;
 using BepInEx;
 using BepInEx.Configuration;
@@ -113,6 +115,8 @@ namespace BaiChuanModdingCore
 			SocknauticaArenaDeathFeature.Initialize(harmony, Logger);
 			AlterraGenMultiFuelFeature.Initialize(Config, harmony, Logger, this);
 			TorpedoShotNullGuardFeature.Initialize(harmony, Logger, this);
+			TorpedoImprovementsFixesFeature.Initialize(harmony, Logger, this);
+			ExplosiveTorpedoFixesFeature.Initialize(harmony, Logger, this);
 			TweaksLightingPanelUIFixFeature.Initialize(harmony, Logger);
 			try
 			{
