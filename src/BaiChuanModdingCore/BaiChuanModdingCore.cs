@@ -68,7 +68,7 @@ namespace BaiChuanModdingCore
 			Instance = this;
 			logger = Logger;
 			PrawnSuitFabricatorFeature.Initialize(Config, Logger);
-			AutoCpuAffinityFeature.Initialize(Config, Logger, this);
+			AutoCpuAffinityFeature.Initialize(Config, Logger);
 			MosasaurusSpawnPointsFeature.Initialize(Logger, this);
 			TooltipRainbowGradientFeature.Initialize(Config, Logger);
 			TankModuleInstallerFeature.Initialize(Logger);

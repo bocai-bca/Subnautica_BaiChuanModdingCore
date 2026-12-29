@@ -1,299 +1,127 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Text;
 using BepInEx.Configuration;
 using BepInEx.Logging;
-using HarmonyLib;
-using UnityEngine;
 
 namespace BaiChuanModdingCore.Features.AutoCpuAffinity
 {
-	/// <summary>
-	/// 独立功能：等待 PerformanceBooster 加载后，按 CPU 拓扑调整它的 CPUCores，
-	/// 并防止 PerformanceBooster 自己再次覆盖 affinity。
-	/// 本功能只操作 PerformanceBooster，不直接改游戏或核心其他模块。
-	/// </summary>
-	internal static class AutoCpuAffinityFeature
-	{
-		private const int RelationProcessorCore = 0;
+    // Windows x64, one processor group. Never expand the process's allowed mask.
+    internal static class AutoCpuAffinityFeature
+    {
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentProcess();
+        [DllImport("kernel32.dll")]
+        private static extern ushort GetActiveProcessorGroupCount();
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetProcessAffinityMask(IntPtr process, out UIntPtr processMask, out UIntPtr systemMask);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetProcessAffinityMask(IntPtr process, UIntPtr mask);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetLogicalProcessorInformationEx(int relationship, IntPtr buffer, ref uint size);
 
-		private static ConfigEntry<bool> _autoDetect = null!;
-		private static ConfigEntry<int> _overrideCores = null!;
-		internal static bool _weOwnAffinity;
-		private static ManualLogSource? _log;
+        internal static void Initialize(ConfigFile config, ManualLogSource log)
+        {
+            try
+            {
+                bool auto = config.Bind("AutoCpuAffinity", "AutoDetect", true,
+                    "启动时自动选择最高性能等级的物理核心，每核使用一个逻辑处理器。关闭并设 OverrideCores=0 可保留系统调度。").Value;
+                int count = config.Bind("AutoCpuAffinity", "OverrideCores", 0,
+                    "正数优先于自动模式，按性能等级从高到低指定物理核心数。0 跟随 AutoDetect。修改后重启。").Value;
+                if (!auto && count == 0)
+                {
+                    log.LogInfo("[AutoCpuAffinity] disabled");
+                    return;
+                }
+                log.LogInfo("[AutoCpuAffinity] " + Apply(count));
+            }
+            catch (Exception e)
+            {
+                log.LogWarning("[AutoCpuAffinity] " + e.Message);
+            }
+        }
 
-		[DllImport("kernel32.dll", SetLastError = true)]
-		private static extern bool GetLogicalProcessorInformationEx(
-			int relationship, IntPtr buffer, ref uint returnLength);
+        private static ulong Current(IntPtr process)
+        {
+            if (!GetProcessAffinityMask(process, out var mask, out var system))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            return mask.ToUInt64() & system.ToUInt64();
+        }
 
-		[DllImport("kernel32.dll", SetLastError = true)]
-		private static extern bool SetProcessAffinityMask(IntPtr process, UIntPtr mask);
+        private static string Apply(int count)
+        {
+            if (IntPtr.Size != 8 || Environment.OSVersion.Platform != PlatformID.Win32NT ||
+                GetActiveProcessorGroupCount() != 1)
+                return "unsupported platform or processor groups; unchanged";
+            var process = GetCurrentProcess();
+            ulong original = Current(process);
+            ulong target = Detect(original, count);
+            if (target == 0 || (target & ~original) != 0)
+                return $"unchanged mask=0x{original:X} requested={count} (invalid topology or core count)";
+            if (target != original && !SetProcessAffinityMask(process, new UIntPtr(target)))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            ulong actual = Current(process);
+            if (actual != target)
+                throw new InvalidOperationException($"readback mismatch target=0x{target:X} actual=0x{actual:X}");
+            return $"verified original=0x{original:X} mask=0x{actual:X} requested={count}";
+        }
 
-		[DllImport("kernel32.dll")]
-		private static extern IntPtr GetCurrentProcess();
+        private static ulong Detect(ulong allowed, int count)
+        {
+            const int RelationProcessorCore = 0;
+            uint size = 0;
+            GetLogicalProcessorInformationEx(RelationProcessorCore, IntPtr.Zero, ref size);
+            if (size < 48 || size > 1024 * 1024) return 0;
+            int capacity = (int)size;
+            IntPtr data = Marshal.AllocHGlobal(capacity);
+            try
+            {
+                if (!GetLogicalProcessorInformationEx(RelationProcessorCore, data, ref size))
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                if (size > capacity) return 0;
+                return Select(data, (int)size, allowed, count);
+            }
+            finally { Marshal.FreeHGlobal(data); }
+        }
 
-		internal static void Initialize(ConfigFile config, ManualLogSource log, MonoBehaviour host)
-		{
-			_log = log;
-			_autoDetect = config.Bind(
-				"AutoCpuAffinity",
-				"AutoDetect",
-				true,
-				"自动检测 CPU 并设置 PerformanceBooster 的核心数。");
-			_overrideCores = config.Bind(
-				"AutoCpuAffinity",
-				"OverrideCores",
-				0,
-				">0 时强制使用这个核心数（0 = 自动）。");
-
-			host.StartCoroutine(Apply());
-			_log?.LogInfo("AutoCpuAffinity 功能已初始化。");
-		}
-
-		private static IEnumerator Apply()
-		{
-			Type? mp = null;
-			for (int i = 0; i < 600; i++)
-			{
-				if (mp != null)
-				{
-					break;
-				}
-
-				mp = FindType("PerformanceBooster.MainPatcher");
-				if (mp == null)
-				{
-					yield return null;
-				}
-			}
-
-			if (mp == null)
-			{
-				_log?.LogWarning("[AutoCpuAffinity] PerformanceBooster not found, skip");
-				yield break;
-			}
-
-			FieldInfo? coresField = mp.GetField("CPUCores",
-				BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-			FieldInfo? enabledField = mp.GetField("affinityTweakEnabled",
-				BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-			MethodInfo? setAffinity = mp.GetMethod("SetAffinity",
-				BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-
-			if (coresField == null || setAffinity == null)
-			{
-				_log?.LogWarning("[AutoCpuAffinity] members not found, skip");
-				yield break;
-			}
-
-			if (!_autoDetect.Value && _overrideCores.Value <= 0)
-			{
-				_log?.LogInfo("[AutoCpuAffinity] AutoDetect=false, do nothing");
-				yield break;
-			}
-
-			Detect(out int physical, out int smtCores, out int pCores,
-				out int logical, out bool hybrid);
-
-			int best = _overrideCores.Value > 0
-				? _overrideCores.Value
-				: (!hybrid || pCores <= 0 ? physical : pCores);
-
-			if (best < 2)
-			{
-				best = 2;
-			}
-			if (best > 16)
-			{
-				best = 16;
-			}
-			if (logical > 0 && best * 2 - 1 > logical)
-			{
-				best = Math.Max(2, (logical + 1) / 2);
-			}
-
-			var sb = new StringBuilder(220);
-			sb.Append("[AutoCpuAffinity] logical=").Append(logical);
-			sb.Append(" physical=").Append(physical);
-			sb.Append(" smtCores=").Append(smtCores);
-			sb.Append(" pCores=").Append(pCores);
-			sb.Append(" hybrid=").Append(hybrid ? "1" : "0");
-			sb.Append(" -> best=").Append(best);
-			_log?.LogInfo(sb.ToString());
-
-			int current = (int)coresField.GetValue(null)!;
-			_log?.LogInfo("[AutoCpuAffinity] PerformanceBooster.CPUCores currently = " + current);
-
-			if (_overrideCores.Value <= 0 && current != 4)
-			{
-				_log?.LogInfo("[AutoCpuAffinity] user already customized (" + current + "), keep it");
-				yield break;
-			}
-
-			coresField.SetValue(null, best);
-			if (enabledField != null)
-			{
-				enabledField.SetValue(null, true);
-			}
-
-			try
-			{
-				setAffinity.Invoke(null, new object[] { best });
-			}
-			catch (Exception ex)
-			{
-				_log?.LogWarning("[AutoCpuAffinity] SetAffinity failed: " + ex.Message);
-			}
-
-			_log?.LogInfo("[AutoCpuAffinity] applied cores=" + best);
-			_weOwnAffinity = true;
-			TryGuardSetAffinity(mp);
-		}
-
-		private static void TryGuardSetAffinity(Type mp)
-		{
-			try
-			{
-				MethodInfo? method = mp.GetMethod("SetAffinity",
-					BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-				if (method == null)
-				{
-					_log?.LogWarning("[AutoCpuAffinity] SetAffinity not found for guard");
-					return;
-				}
-
-				var harmony = new Harmony("com.baichuan.autocpuaffinity.guard");
-				var prefix = new HarmonyMethod(
-					typeof(AutoCpuAffinityFeature).GetMethod(nameof(SetAffinity_Prefix),
-						BindingFlags.Static | BindingFlags.Public));
-				harmony.Patch(method, prefix);
-				_log?.LogInfo("[AutoCpuAffinity] guarded PerformanceBooster.SetAffinity");
-			}
-			catch (Exception ex)
-			{
-				_log?.LogWarning("[AutoCpuAffinity] guard failed: " + ex.Message);
-			}
-		}
-
-		public static bool SetAffinity_Prefix()
-		{
-			if (_weOwnAffinity)
-			{
-				Debug.Log("[AutoCpuAffinity] blocked PerformanceBooster.SetAffinity (affinity owned by us)");
-				return false;
-			}
-
-			return true;
-		}
-
-		private static Type? FindType(string fullName)
-		{
-			Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-			for (int i = 0; i < assemblies.Length; i++)
-			{
-				string name;
-				try
-				{
-					name = assemblies[i].GetName().Name;
-				}
-				catch
-				{
-					continue;
-				}
-
-				if (name != "PerformanceBooster")
-				{
-					continue;
-				}
-
-				try
-				{
-					return assemblies[i].GetType(fullName, false);
-				}
-				catch
-				{
-				}
-			}
-
-			return null;
-		}
-
-		private static void Detect(out int physical, out int smtCores, out int pCores,
-			out int logical, out bool hybrid)
-		{
-			physical = 0;
-			smtCores = 0;
-			pCores = 0;
-			logical = Environment.ProcessorCount;
-			hybrid = false;
-			var cores = new List<byte>();
-
-			try
-			{
-				uint returnLength = 0;
-				GetLogicalProcessorInformationEx(RelationProcessorCore, IntPtr.Zero, ref returnLength);
-				if (returnLength == 0)
-				{
-					physical = Math.Max(1, logical / 2);
-					pCores = physical;
-					return;
-				}
-
-				IntPtr buffer = Marshal.AllocHGlobal((int)returnLength);
-				try
-				{
-					if (!GetLogicalProcessorInformationEx(RelationProcessorCore, buffer, ref returnLength))
-					{
-						physical = Math.Max(1, logical / 2);
-						pCores = physical;
-						return;
-					}
-
-					int offset = 0;
-					while (offset + 8 <= (int)returnLength)
-					{
-						int size = Marshal.ReadInt32(buffer, offset + 4);
-						if (size <= 0)
-						{
-							break;
-						}
-
-						byte flags = Marshal.ReadByte(buffer, offset + 8);
-						byte efficiencyClass = Marshal.ReadByte(buffer, offset + 9);
-						physical++;
-						if ((flags & 1u) != 0)
-						{
-							smtCores++;
-						}
-						if (!cores.Contains(efficiencyClass))
-						{
-							cores.Add(efficiencyClass);
-						}
-
-						offset += size;
-					}
-				}
-				finally
-				{
-					Marshal.FreeHGlobal(buffer);
-				}
-			}
-			catch
-			{
-				physical = Math.Max(1, logical / 2);
-				pCores = physical;
-				return;
-			}
-
-			hybrid = cores.Count > 1;
-			pCores = smtCores > 0 ? smtCores : physical;
-			if (physical <= 0)
-			{
-				physical = Math.Max(1, logical / 2);
-			}
-		}
-	}
+        // SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX + PROCESSOR_RELATIONSHIP, x64.
+        internal static ulong Select(IntPtr data, int size, ulong allowed, int count)
+        {
+            if (count < 0 || count > 64 || allowed == 0) return 0;
+            var levels = new SortedDictionary<int, ulong>();
+            ulong seen = 0;
+            for (int offset = 0; offset < size;)
+            {
+                if (size - offset < 48 || Marshal.ReadInt32(data, offset) != 0) return 0;
+                int length = Marshal.ReadInt32(data, offset + 4);
+                if (length < 48 || length > size - offset ||
+                    Marshal.ReadInt16(data, offset + 30) != 1 ||
+                    Marshal.ReadInt16(data, offset + 40) != 0) return 0;
+                ulong core = unchecked((ulong)Marshal.ReadInt64(data, offset + 32));
+                if (core == 0 || (seen & core) != 0) return 0;
+                seen |= core;
+                ulong available = core & allowed;
+                if (available != 0)
+                {
+                    int rank = -Marshal.ReadByte(data, offset + 9);
+                    levels.TryGetValue(rank, out ulong bits);
+                    levels[rank] = bits | (available & unchecked(0UL - available));
+                }
+                offset += length;
+            }
+            if ((allowed & ~seen) != 0) return 0;
+            ulong selected = 0;
+            foreach (ulong level in levels.Values)
+            {
+                if (count == 0) return (level & (level - 1)) == 0 ? 0 : level;
+                for (ulong bits = level; bits != 0; bits &= bits - 1)
+                {
+                    selected |= bits & unchecked(0UL - bits);
+                    if (--count == 0) return selected;
+                }
+            }
+            return 0;
+        }
+    }
 }
