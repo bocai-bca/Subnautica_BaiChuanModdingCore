@@ -25,7 +25,7 @@ PatchTeleportsFallback 最多 15 秒，每 0.5 秒尝试挂传送目标
 ## 配置
 
 ```text
-[BepInEx/config/BaiChuanModdingCore.cfg]
+; BepInEx/config/net.bcasoft.baichuanmoddingcore.cfg
 
 [ArenaTeleportBlocker.General]
 Enable = true
