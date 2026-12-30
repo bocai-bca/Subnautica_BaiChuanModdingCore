@@ -19,7 +19,7 @@ BaiChuanModdingCore.Update()
 ## 配置
 
 ```text
-[BepInEx/config/BaiChuanModdingCore.cfg]
+; BepInEx/config/net.bcasoft.baichuanmoddingcore.cfg
 
 [PrawnSuitFabricator]
 CategoryId = Machines
