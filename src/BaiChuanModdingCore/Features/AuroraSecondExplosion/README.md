@@ -37,7 +37,7 @@ Time.time < _nextCheckTime 时直接 return
 ## 配置
 
 ```text
-[BepInEx/config/BaiChuanModdingCore.cfg]
+; BepInEx/config/net.bcasoft.baichuanmoddingcore.cfg
 
 [AuroraSecondExplosion.General]
 DelayMinutes = 45
