@@ -19,7 +19,7 @@ BaiChuanModdingCore.Awake()
 ## 配置
 
 ```ini
-; BepInEx/config/BaiChuanModdingCore.cfg
+; BepInEx/config/net.bcasoft.baichuanmoddingcore.cfg
 [AutoCpuAffinity]
 AutoDetect = true
 OverrideCores = 0
