@@ -1,13 +1,8 @@
 # EcoceanPerf（已并入 BaiChuanModdingCore）
 
-由原有两个独立 QMod 合并：
+原有两个独立 QMod（EcoceanShieldGuard、EcoceanFinalTargetCache）曾统一整合进核心。现已移除目标缓存，只保留护盾空引用保护。
 
-```text
-EcoceanShieldGuard
-EcoceanFinalTargetCache
-```
-
-统一放在：
+代码独立放在：
 
 ```text
 Features/EcoceanPerf/
@@ -22,24 +17,6 @@ BaiChuanModdingCore.Awake()
 
 ## 功能
 
-### VoidTongueTag 目标缓存
-
-反射查找：
-
-```text
-ReikaKalseki.Ecocean.VoidTongueTag.getPriorityTarget
-```
-
-缓存每个 `VoidTongueTag` 的目标 0.5 秒：
-
-```text
-0.5 秒内重复调用
-→ 直接返回缓存 Transform
-→ 跳过原方法
-```
-
-缓存使用 `ConditionalWeakTable`，不持有实例生命周期。
-
 ### SubRoot 护盾空引用保护
 
 Patch：
@@ -49,38 +26,26 @@ SubRoot.StartSubShielded
 SubRoot.EndSubShielded
 ```
 
-如果：
-
-```text
-SubRoot.live == null
-```
-
-直接跳过原方法，避免：
-
-```text
-Ecocean 在无 LiveMixin 的 SubRoot 上启停护盾
-→ 原版访问 live 空引用
-```
+只有当前实例非空、能够获取 `SubRoot.live` 字段且其值非空时，才允许执行原方法；否则跳过，避免 Ecocean 在无 LiveMixin 的 SubRoot 上启停护盾时发生空引用。
 
 ## 边界
 
 ```text
 不修改 Ecocean 源码
 不修改护盾数值
-VoidTongueTag 不存在时只跳过目标缓存，护盾保护仍然安装
+不再缓存 VoidTongueTag.getPriorityTarget，保留实时抓取判定
 无每帧 Update
 ```
 
 ## 日志
 
 ```text
-[EcoceanPerf] installed
+[EcoceanPerf] shield guards only
 ```
 
-异常：
+这是启动摘要，不代表两个护盾方法均已找到并成功打补丁。如果找不到某个方法，会分别记录：
 
 ```text
-[EcoceanPerf] VoidTongueTag.getPriorityTarget not found; target cache skipped
 [EcoceanPerf] SubRoot.StartSubShielded not found
 [EcoceanPerf] SubRoot.EndSubShielded not found
 ```
