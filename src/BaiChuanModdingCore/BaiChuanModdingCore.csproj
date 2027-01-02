@@ -108,6 +108,7 @@
         <Compile Include="Features\TorpedoImprovementsFixes\TorpedoImprovementsFixesFeature.cs" />
         <Compile Include="Features\TorpedoShotNullGuard\TorpedoShotNullGuardFeature.cs" />
         <Compile Include="Features\ExplosiveTorpedoFixes\ExplosiveTorpedoFixesFeature.cs" />
+        <Compile Include="Features\FCS_FEHolderFixes\FCS_FEHolderFixesFeature.cs" />
         <Compile Include="Features\SocknauticaShared\SocknauticaSharedAssets.cs" />
         <Compile Include="Features\SeamothModuleCompat\SeamothModuleCompatFeature.cs" />
         <Compile Include="Features\SeamothEnhancementUIOptimizations\SeamothEnhancementUIOptimizationsFeature.cs" />

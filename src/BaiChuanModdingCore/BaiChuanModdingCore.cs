@@ -50,6 +50,7 @@ using BaiChuanModdingCore.Features.TooltipRainbowGradient;
 using BaiChuanModdingCore.Features.TorpedoImprovementsFixes;
 using BaiChuanModdingCore.Features.TorpedoShotNullGuard;
 using BaiChuanModdingCore.Features.ExplosiveTorpedoFixes;
+using BaiChuanModdingCore.Features.FCS_FEHolderFixes;
 using BaiChuanModdingCore.Features.TweaksLightingPanelUIFix;
 using BepInEx;
 using BepInEx.Configuration;
@@ -117,6 +118,7 @@ namespace BaiChuanModdingCore
 			TorpedoShotNullGuardFeature.Initialize(harmony, Logger, this);
 			TorpedoImprovementsFixesFeature.Initialize(harmony, Logger, this);
 			ExplosiveTorpedoFixesFeature.Initialize(harmony, Logger, this);
+			FCS_FEHolderFixesFeature.Initialize(harmony, Logger, this);
 			TweaksLightingPanelUIFixFeature.Initialize(harmony, Logger);
 			try
 			{
